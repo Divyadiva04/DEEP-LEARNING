@@ -1,0 +1,39 @@
+import torch
+import torch.nn as nn
+
+num_users = 5
+num_movies = 10
+
+ratings = torch.randint(0, 2, (num_users, num_movies)).float()
+
+class RBM(nn.Module):
+    def __init__(self, nv, nh):
+        super().__init__()
+        self.W = nn.Parameter(torch.randn(nh, nv) * 0.1)
+        self.a = nn.Parameter(torch.zeros(nv))
+        self.b = nn.Parameter(torch.zeros(nh))
+    def sample_h(self, v):
+        prob = torch.sigmoid(torch.matmul(v, self.W.t()) + self.b)
+        return prob.bernoulli()
+    def sample_v(self, h):
+        prob = torch.sigmoid(torch.matmul(h, self.W) + self.a)
+        return prob.bernoulli()
+    def forward(self, v):
+        h = self.sample_h(v)
+        v1 = self.sample_v(h)
+        return v1
+
+rbm = RBM(num_movies, 6)
+optimizer = torch.optim.SGD(rbm.parameters(), lr=0.1)
+
+for epoch in range(500):
+    v0 = ratings
+    h0 = rbm.sample_h(v0)
+    v1 = rbm.sample_v(h0)
+    h1 = rbm.sample_h(v1)
+    loss = torch.mean((v0 - v1)**2)
+    optimizer.zero_grad()
+    loss.backward()
+    optimizer.step()
+
+print(rbm.forward(ratings))

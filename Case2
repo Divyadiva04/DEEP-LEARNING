@@ -1,0 +1,37 @@
+import torch
+import torch.nn as nn
+import torch.optim as optim
+from sklearn.preprocessing import MinMaxScaler
+from sklearn.model_selection import train_test_split
+import numpy as np
+
+data = np.random.rand(1000, 20)
+scaler = MinMaxScaler()
+data = scaler.fit_transform(data)
+
+train_data, test_data = train_test_split(data, test_size=0.2)
+train_tensor = torch.tensor(train_data, dtype=torch.float32)
+
+class Autoencoder(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.encoder = nn.Sequential(nn.Linear(20, 12), nn.ReLU(), nn.Linear(12, 6), nn.ReLU())
+        self.decoder = nn.Sequential(nn.Linear(6, 12), nn.ReLU(), nn.Linear(12, 20), nn.Sigmoid())
+    def forward(self, x):
+        x = self.encoder(x)
+        x = self.decoder(x)
+        return x
+
+model = Autoencoder()
+criterion = nn.MSELoss()
+optimizer = optim.Adam(model.parameters(), lr=0.001)
+
+for epoch in range(50):
+    optimizer.zero_grad()
+    output = model(train_tensor)
+    loss = criterion(output, train_tensor)
+    loss.backward()
+    optimizer.step()
+    print(f"Epoch {epoch+1}, Loss: {loss.item():.6f}")
+
+torch.save(model.state_dict(), 'autoencoder.pth')
